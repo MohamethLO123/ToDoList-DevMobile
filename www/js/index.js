@@ -1,29 +1,83 @@
-/**
-    Licensed to the Apache Software Foundation (ASF) under one
-    or more contributor license agreements.  See the NOTICE file
-    distributed with this work for additional information
-    regarding copyright ownership.  The ASF licenses this file
-    to you under the Apache License, Version 2.0 (the
-    "License"); you may not use this file except in compliance
-    with the License.  You may obtain a copy of the License at
+$(document).ready(function () {
 
-        http://www.apache.org/licenses/LICENSE-2.0
+    var taches = [];
 
-    Unless required by applicable law or agreed to in writing,
-    software distributed under the License is distributed on an
-    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-    KIND, either express or implied.  See the License for the
-    specific language governing permissions and limitations
-    under the License.
-*/
+    function afficherTaches() {
+        $('#task-list').empty();
 
-// Wait for the deviceready event before using any of Cordova's device APIs.
-// See https://cordova.apache.org/docs/en/latest/cordova/events/events.html#deviceready
-document.addEventListener('deviceready', onDeviceReady, false);
+        if (taches.length === 0) {
+            $('#empty-msg').show();
+            $('#task-count').text('(0)');
+            return;
+        }
 
-function onDeviceReady() {
-    // Cordova is now initialized. Have fun!
+        $('#empty-msg').hide();
+        $('#task-count').text('(' + taches.length + ')');
 
-    console.log('Running cordova-' + cordova.platformId + '@' + cordova.version);
-    document.getElementById('deviceready').classList.add('ready');
-}
+        $.each(taches, function (index, tache) {
+            var li = $('<li>');
+
+            if (tache.terminee) {
+                li.addClass('terminee');
+            }
+
+            var numero = $('<span>').addClass('task-numero').text((index + 1) + '.');
+            var texte  = $('<span>').addClass('task-text').text(tache.texte);
+
+            texte.on('click', function () {
+                taches[index].terminee = !taches[index].terminee;
+                afficherTaches();
+            });
+
+            // Swipe left pour supprimer
+            var touchStartX = 0;
+            li.on('touchstart', function (e) {
+                touchStartX = e.originalEvent.changedTouches[0].clientX;
+            });
+            li.on('touchend', function (e) {
+                var deltaX = e.originalEvent.changedTouches[0].clientX - touchStartX;
+                if (deltaX < -60) {
+                    $(this).addClass('swipe-out');
+                    var i = index;
+                    setTimeout(function () {
+                        taches.splice(i, 1);
+                        afficherTaches();
+                    }, 250);
+                }
+            });
+
+            li.append(numero, texte);
+            $('#task-list').append(li);
+        });
+    }
+
+    function ajouterTache() {
+        var texte = $('#task-input').val().trim();
+        if (texte === '') {
+            $('#task-input').focus();
+            return;
+        }
+        taches.push({ texte: texte, terminee: false });
+        $('#task-input').val('');
+        afficherTaches();
+        $('#task-input').focus();
+    }
+
+    $('#btn-ajouter').on('click', function () {
+        ajouterTache();
+    });
+
+    $('#task-input').on('keydown', function (e) {
+        if (e.key === 'Enter') {
+            ajouterTache();
+        }
+    });
+
+    $('#btn-reinitialiser').on('click', function () {
+        if (taches.length === 0) return;
+        taches = [];
+        afficherTaches();
+    });
+
+    afficherTaches();
+});
